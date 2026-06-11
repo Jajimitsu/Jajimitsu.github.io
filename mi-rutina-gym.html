@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mi Rutina</title>
+<style>
+  :root{
+    --bg:#14110f; --card:#1f1a17; --card2:#2a221d;
+    --ink:#f2e9df; --dim:#a89a8c; --acc:#ff8a3d; --ok:#7fc97f;
+    --line:#3a302a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,sans-serif; padding-bottom:40px;}
+  header{padding:20px 16px 8px;}
+  h1{margin:0; font-size:22px; letter-spacing:1px;}
+  h1 span{color:var(--acc);}
+  .sub{color:var(--dim); font-size:13px; margin-top:4px;}
+  .weeks{display:flex; gap:8px; padding:14px 16px; position:sticky; top:0;
+    background:var(--bg); z-index:5;}
+  .weeks button{flex:1; padding:10px 0; border:1px solid var(--line);
+    background:var(--card); color:var(--dim); border-radius:10px; font-size:15px;
+    font-weight:600;}
+  .weeks button.on{background:var(--acc); color:#14110f; border-color:var(--acc);}
+  .day{margin:10px 16px; background:var(--card); border:1px solid var(--line);
+    border-radius:14px; overflow:hidden;}
+  .day.done{border-color:var(--ok);}
+  .dhead{display:flex; align-items:center; gap:12px; padding:14px;}
+  .check{width:26px; height:26px; min-width:26px; border-radius:50%;
+    border:2px solid var(--dim); display:flex; align-items:center;
+    justify-content:center; font-size:15px; color:transparent;}
+  .done .check{background:var(--ok); border-color:var(--ok); color:#14110f;}
+  .dname{font-weight:700; font-size:16px;}
+  .dwhat{color:var(--dim); font-size:13px; margin-top:2px;}
+  .ex{border-top:1px solid var(--line); padding:12px 14px; background:var(--card2);}
+  .exname{font-size:14px; font-weight:600; margin-bottom:8px;}
+  .exname small{color:var(--dim); font-weight:400;}
+  .row{display:flex; align-items:center; gap:8px;}
+  .sets{display:flex; gap:6px;}
+  .set{width:34px; height:34px; border-radius:8px; border:1px solid var(--line);
+    background:var(--card); color:var(--dim); font-size:13px; font-weight:600;}
+  .set.on{background:var(--acc); color:#14110f; border-color:var(--acc);}
+  .kg{margin-left:auto; display:flex; align-items:center; gap:4px;}
+  .kg input{width:58px; padding:8px 6px; border-radius:8px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font-size:15px; text-align:center;}
+  .kg label{color:var(--dim); font-size:12px;}
+  .prev{font-size:11px; color:var(--dim); margin-top:6px;}
+  .prio{margin:18px 16px 4px; padding:14px; border-radius:14px;
+    background:linear-gradient(135deg,#2a1d12,#1f1a17); border:1px solid #4a3categories;
+    border:1px solid #4a352a; font-size:13px; color:var(--dim); line-height:1.5;}
+  .prio b{color:var(--acc);}
+  .saving{position:fixed; bottom:12px; left:50%; transform:translateX(-50%);
+    background:var(--ok); color:#14110f; padding:6px 14px; border-radius:20px;
+    font-size:13px; font-weight:600; opacity:0; transition:opacity .3s; pointer-events:none;}
+  .saving.show{opacity:1;}
+</style>
+</head>
+<body>
+<header>
+  <h1>MI <span>RUTINA</span></h1>
+  <div class="sub">Toca el círculo para marcar el día. En gym, marca series y apunta el peso.</div>
+</header>
+
+<div class="weeks" id="weeks"></div>
+<div id="days"></div>
+<div class="prio"><b>Prioridad absoluta:</b> piernas, core (abdominales y lumbares) y glúteos. Son tu seguro contra lesiones.</div>
+<div class="saving" id="saving">Guardado ✓</div>
+
+<script>
+const GYM = [
+  {id:'prensa', n:'Prensa', s:3, r:'3×12'},
+  {id:'jalon', n:'Jalón al pecho', s:3, r:'3×12'},
+  {id:'press', n:'Press pecho máquina', s:3, r:'3×12'},
+  {id:'pmr', n:'Peso muerto rumano ligero', s:3, r:'3×10'},
+  {id:'plancha', n:'Plancha', s:3, r:'3×20s', noW:true},
+];
+const PLAN = {
+  1:[
+    {id:'lun', n:'Lunes', w:'Gym · cuerpo completo', gym:true},
+    {id:'mar', n:'Martes', w:'Caminar 45 min rápido'},
+    {id:'mie', n:'Miércoles', w:'Gym · misma rutina', gym:true},
+    {id:'jue', n:'Jueves', w:'Caminar 45 min'},
+    {id:'vie', n:'Viernes', w:'Gym · misma rutina', gym:true},
+    {id:'sab', n:'Sábado', w:'Caminar 60 min'},
+    {id:'dom', n:'Domingo', w:'Descanso'},
+  ],
+  2:[
+    {id:'lun', n:'Lunes', w:'Gym · cuerpo completo', gym:true},
+    {id:'mar', n:'Martes', w:'10× (2 min caminar + 1 min trote suave) · 30 min'},
+    {id:'mie', n:'Miércoles', w:'Gym · misma rutina', gym:true},
+    {id:'jue', n:'Jueves', w:'10× (2 min caminar + 1 min trote suave) · 30 min'},
+    {id:'vie', n:'Viernes', w:'Gym · misma rutina', gym:true},
+    {id:'sab', n:'Sábado', w:'1 hora caminando'},
+    {id:'dom', n:'Domingo', w:'Descanso'},
+  ],
+  3:[
+    {id:'lun', n:'Lunes', w:'Gym · cuerpo completo', gym:true},
+    {id:'mar', n:'Martes', w:'8× (3 min caminar + 2 min correr)'},
+    {id:'mie', n:'Miércoles', w:'Gym · misma rutina', gym:true},
+    {id:'jue', n:'Jueves', w:'8× (3 min caminar + 2 min correr)'},
+    {id:'vie', n:'Viernes', w:'Gym · misma rutina', gym:true},
+    {id:'sab', n:'Sábado', w:'40 min mezclando caminar y correr'},
+    {id:'dom', n:'Domingo', w:'Descanso'},
+  ],
+  4:[
+    {id:'lun', n:'Lunes', w:'Gym · cuerpo completo', gym:true},
+    {id:'mar', n:'Martes', w:'8× (2 min caminar + 3 min correr)'},
+    {id:'mie', n:'Miércoles', w:'Gym · misma rutina', gym:true},
+    {id:'jue', n:'Jueves', w:'8× (2 min caminar + 3 min correr)'},
+    {id:'vie', n:'Viernes', w:'Gym · misma rutina', gym:true},
+    {id:'sab', n:'Sábado', w:'45 min continuos alternando'},
+    {id:'dom', n:'Domingo', w:'Descanso'},
+  ],
+};
+
+let state = {week:1, done:{}, sets:{}, kg:{}, lastKg:{}};
+const KEY = 'rutina-v1';
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) state = Object.assign(state, JSON.parse(raw));
+  }catch(e){}
+  render();
+}
+let saveT;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  const s = document.getElementById('saving');
+  s.classList.add('show');
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>s.classList.remove('show'), 900);
+}
+
+function render(){
+  const wEl = document.getElementById('weeks');
+  wEl.innerHTML = '';
+  for(let i=1;i<=4;i++){
+    const b = document.createElement('button');
+    b.textContent = 'Sem ' + i;
+    if(i===state.week) b.classList.add('on');
+    b.onclick = ()=>{ state.week=i; save(); render(); };
+    wEl.appendChild(b);
+  }
+  const dEl = document.getElementById('days');
+  dEl.innerHTML = '';
+  PLAN[state.week].forEach(d=>{
+    const key = state.week + '-' + d.id;
+    const card = document.createElement('div');
+    card.className = 'day' + (state.done[key] ? ' done':'');
+    const head = document.createElement('div');
+    head.className = 'dhead';
+    head.innerHTML = '<div class="check">✓</div><div><div class="dname">'+d.n+
+      '</div><div class="dwhat">'+d.w+'</div></div>';
+    head.onclick = ()=>{ state.done[key] = !state.done[key]; save(); render(); };
+    card.appendChild(head);
+    if(d.gym){
+      GYM.forEach(ex=>{
+        const ek = key + '-' + ex.id;
+        const div = document.createElement('div');
+        div.className = 'ex';
+        let html = '<div class="exname">'+ex.n+' <small>'+ex.r+'</small></div><div class="row"><div class="sets">';
+        const setsDone = state.sets[ek] || [];
+        for(let s=0;s<ex.s;s++){
+          html += '<button class="set'+(setsDone[s]?' on':'')+'" data-s="'+s+'">'+(s+1)+'</button>';
+        }
+        html += '</div>';
+        if(!ex.noW){
+          const val = state.kg[ek] !== undefined ? state.kg[ek] : '';
+          html += '<div class="kg"><input type="number" inputmode="decimal" value="'+val+
+            '" placeholder="'+(state.lastKg[ex.id]||'—')+'"><label>kg</label></div>';
+        }
+        html += '</div>';
+        if(!ex.noW && state.lastKg[ex.id]){
+          html += '<div class="prev">Última vez: '+state.lastKg[ex.id]+' kg</div>';
+        }
+        div.innerHTML = html;
+        div.querySelectorAll('.set').forEach(btn=>{
+          btn.onclick = (e)=>{
+            e.stopPropagation();
+            const arr = state.sets[ek] || [];
+            arr[btn.dataset.s] = !arr[btn.dataset.s];
+            state.sets[ek] = arr;
+            btn.classList.toggle('on');
+            save();
+          };
+        });
+        const inp = div.querySelector('input');
+        if(inp){
+          inp.onchange = ()=>{
+            state.kg[ek] = inp.value;
+            if(inp.value) state.lastKg[ex.id] = inp.value;
+            save();
+          };
+          inp.onclick = e=>e.stopPropagation();
+        }
+        card.appendChild(div);
+      });
+    }
+    dEl.appendChild(card);
+  });
+}
+load();
+</script>
+</body>
+</html>
